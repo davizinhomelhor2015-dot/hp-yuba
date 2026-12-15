@@ -1,0 +1,506 @@
+<meta charset="utf-8">
+<div id="yuba-host"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script>
+(function(){
+const CSS=`
+:host{display:block;--bg:#050a07;--card:#0b1510;--line:#1f5a34;--g:#3dff6b;--g2:#1fb84a;--tx:#e8f3ec;--mut:#8fa89a;--red:#ff4a3d;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+.app{background:radial-gradient(900px 400px at 80% -5%,#0f3d1f 0,transparent 70%),var(--bg);color:var(--tx);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3,.o{font-family:'Arial Narrow',Impact,sans-serif;letter-spacing:.01em}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+header{padding:56px 0 28px;text-align:center}
+header h1{font-size:clamp(44px,11vw,92px);line-height:.95;font-weight:700;background:linear-gradient(#fff,#9aa9a0);-webkit-background-clip:text;background-clip:text;color:transparent}
+header h1 b{display:block;color:var(--g);-webkit-text-fill-color:var(--g);text-shadow:0 0 28px #3dff6b66}
+header p{color:var(--mut);margin-top:12px}
+.alert{border:1px solid var(--g);background:#0b2a15;border-radius:10px;padding:12px 16px;margin:18px 0;font-weight:600}
+nav{position:sticky;top:0;z-index:20;background:#050a07e6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:18px;overflow-x:auto;padding:12px 18px;white-space:nowrap}
+nav a{color:var(--mut);text-decoration:none;font-weight:600;font-size:14px}
+nav a:hover{color:var(--g)}
+section{padding:44px 0}
+h2{font-size:34px;color:var(--g);margin-bottom:6px}
+.sub{color:var(--mut);margin-bottom:22px}
+/* player */
+.player{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.screen{min-height:190px;padding:28px;display:flex;flex-direction:column;justify-content:center;gap:12px;background:linear-gradient(160deg,#0b1f13,#050a07)}
+.screen .tag{font-family:Impact,Arial Narrow,sans-serif;color:var(--g);font-size:20px}
+.screen h3{font-size:clamp(26px,5vw,40px);line-height:1.1}
+.screen .txt{font-size:clamp(17px,2.6vw,22px);line-height:1.6;color:#cfe0d5}
+.w{transition:color .15s,background .15s;border-radius:4px;padding:0 1px}
+.w.on{color:#000;background:var(--g)}
+.pen{display:inline-block;margin-top:6px;border-left:4px solid var(--red);background:#2a0d0b;padding:6px 12px;border-radius:0 8px 8px 0;font-size:15px}
+.bar{height:5px;background:#12281a}.bar i{display:block;height:100%;width:0;background:var(--g);transition:width .3s}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:14px;align-items:center}
+button,select{font:600 14px Inter,system-ui,sans-serif;background:#12281a;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer}
+button:hover{border-color:var(--g)}button.p{background:var(--g);color:#001a08;border-color:var(--g)}button.d{color:var(--red);border-color:var(--red)}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;padding:0 14px 14px}
+.scenes button{padding:6px 0}.scenes button.cur{background:var(--g);color:#001a08}
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.rule{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:18px;transition:box-shadow .3s,border-color .3s}
+.rule.cur{border-color:var(--g);box-shadow:0 0 24px #3dff6b44}
+.rule h3{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;font-size:18px;color:var(--tx)}.rule-code{display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--g) 14%,transparent);border:1px solid var(--g);color:var(--g);border-radius:7px;padding:3px 9px;font-size:13px;line-height:1.35;letter-spacing:.04em;white-space:nowrap}.rule-title{color:var(--tx);font-size:20px;line-height:1.25}
+.rule p{margin:8px 0;color:#cfe0d5;font-size:15px}
+.rule .pen{font-size:14px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px 12px;border-bottom:1px solid #16301f;text-align:left}
+th{color:var(--g);font-family:Impact,Arial Narrow,sans-serif}
+code{color:var(--g);font-weight:600}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+textarea{width:100%;min-height:220px;background:#030705;color:#bdf5cd;border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#custom{margin-top:14px;border:1px dashed var(--line);border-radius:10px;padding:14px;min-height:40px}
+footer{border-top:1px solid var(--line);padding:30px 0;text-align:center;color:var(--mut)}
+footer b{color:var(--g);font-family:Impact,Arial Narrow,sans-serif;font-size:22px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.cv{display:block;width:100%;max-width:440px;margin:0 auto;height:auto;aspect-ratio:520/924;background:#050a07}
+
+.editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.editor-box{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px;min-width:0}
+.editor-box h4{color:var(--g);font-family:Impact,Arial Narrow,sans-serif;font-size:19px;margin-bottom:10px}
+.editor-box label,.edit-item label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}
+.editor-box input:not([type=color]):not([type=file]),.edit-item input,.edit-item textarea{width:100%;background:#030705;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;min-width:0}
+.editor-box input[type=color]{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:#030705;padding:3px}
+.edit-list{display:grid;gap:10px;margin:12px 0}
+.edit-item{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px;min-width:0}
+.edit-item h4{font-family:Impact,Arial Narrow,sans-serif;color:var(--g);margin-bottom:8px}
+.edit-item textarea{min-height:90px}
+.editor-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.editor-note{font-size:12px;color:var(--mut);margin:6px 0 12px}
+.editor-image{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:8px;display:none}
+.editor-status{font-size:13px;color:var(--g);min-height:20px}
+.uploaded-video-box{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px;margin:0 0 16px}
+.uploaded-video-box h3{color:var(--g);font-size:22px;margin-bottom:5px}
+.uploaded-video-box video{display:block;width:100%;max-height:680px;background:#000;border-radius:10px;object-fit:contain}
+.question-list{display:grid;gap:14px;margin-top:16px}
+.question-card{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:18px}
+.question-card h3{font-size:20px;color:var(--tx);margin-bottom:8px}
+.question-kind{display:inline-flex;padding:3px 9px;border:1px solid var(--line);border-radius:999px;color:var(--g);font-size:12px;margin-bottom:9px}
+.question-card p{color:#cfe0d5;margin:7px 0}
+.question-options{display:grid;gap:8px;margin:12px 0}
+.question-option{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:10px;background:#061009}
+.question-option input{margin-top:4px;accent-color:var(--g)}
+.question-feedback{margin-top:10px;padding:10px;border-radius:8px;background:#071a0e;color:var(--g);min-height:0}
+.question-response{width:100%;min-height:90px;margin:10px 0;background:#030705;color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}
+.question-edit-list{display:grid;gap:12px;margin:12px 0}
+.question-edit-card{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px}
+.question-edit-card label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
+.question-edit-card input,.question-edit-card textarea,.question-edit-card select{width:100%;background:#030705;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;min-width:0}
+.question-edit-card textarea{min-height:85px}
+.question-edit-card .options-input{min-height:130px}
+.media-editor-preview{display:block;width:100%;max-width:420px;max-height:220px;object-fit:contain;background:#000;border-radius:10px;margin-top:8px}
+`;
+const HTML=`<header class="wrap" id="pageHeader">
+  <h1><span id="brandMain">HOSPITAL</span><b id="brandAccent">YUBA</b></h1>
+  <p class="o" id="pageSubtitle" style="font-size:20px;color:var(--tx)">Regras da corporação dos médicos</p>
+  <div class="alert" id="headerAlert">Não esqueçam de atualizar a tag de patente no Discord e nas macros.</div>
+</header>
+<nav><div class="wrap"><a href="#" data-go="video" id="navVideo">Vídeo narrado</a><a href="#" data-go="regras" id="navRules">Regras</a><a href="#" data-go="questoes" id="navQuestions">Questões</a><a href="#" data-go="tags" id="navTags">Tags de patente</a><a href="#" data-go="roteiro" id="navScript">Roteiro</a><a href="#" data-go="editor" id="navEditor">Editor</a></div></nav>
+
+<main class="wrap">
+<section id="video">
+  <h2 id="videoHeading">Vídeo narrado por IA</h2>
+  <p class="sub" id="videoDescription">A voz do navegador lê cada regra e o texto é destacado palavra por palavra, em sincronia com a fala.</p>
+  <div class="uploaded-video-box">
+    <h3 id="uploadedVideoHeading">Vídeo do Hospital Yuba</h3>
+    <p class="sub" id="uploadedVideoDescription">Assista ao vídeo de apresentação e orientação.</p>
+    <video id="uploadedVideo" poster="hospital_yuba_tags_poster.jpg" controls playsinline preload="metadata">
+      <source id="uploadedVideoSource" src="hospital_yuba_tags.mp4" type="video/mp4">
+      Seu navegador não conseguiu reproduzir este vídeo.
+    </video>
+  </div>
+  <div class="player">
+    <div id="sky"><canvas id="cv" class="cv" aria-label="Animação do Hospital Yuba"></canvas></div>
+    <div class="screen" aria-live="polite"><div class="tag" id="vTag"></div><h3 id="vTitle"></h3><div class="txt" id="vTxt"></div><div id="vPen"></div></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="ctl">
+      <button class="p" id="bPlay">▶ Reproduzir</button><button id="bPrev">◀ Anterior</button><button id="bNext">Próxima ▶</button>
+      <label>Voz <select id="voice"></select></label>
+      <label>Velocidade <select id="rate"><option value=".85">Lenta</option><option value="1" selected>Normal</option><option value="1.15">Rápida</option></select></label>
+    </div>
+    <div class="scenes" id="scenes"></div>
+  </div>
+</section>
+
+<section id="regras">
+  <h2 id="rulesHeading">Regras da corporação</h2>
+  <p class="sub" id="rulesDescription">Toque em uma regra para ouvir só ela.</p>
+  <div class="grid" id="rules"></div>
+</section>
+
+<section id="questoes">
+  <h2 id="questionsHeading">Banco de questões</h2>
+  <p class="sub" id="questionsDescription">Questões atualizadas em um único lugar, com múltipla escolha e resposta normal.</p>
+  <div id="questionList" class="question-list"></div>
+</section>
+
+<section id="tags">
+  <h2 id="tagsHeading">Qual é a tag da minha patente?</h2>
+  <p class="sub" id="tagsDescription">Use a tag exatamente como aparece, no Discord e nas macros.</p>
+  <div class="tw"><table><thead><tr><th>Tag</th><th>Patente</th><th></th></tr></thead><tbody id="tagBody"></tbody></table></div>
+</section>
+
+<section id="roteiro">
+  <h2 id="scriptHeading">Roteiro da narração</h2>
+  <p class="sub" id="scriptDescription">Texto completo que a voz lê. Copie para usar em outro gerador de voz ou editor de vídeo.</p>
+  <textarea id="script" readonly></textarea>
+  <div class="row"><button id="bCopy">Copiar roteiro</button></div>
+</section>
+
+<section id="editor">
+  <h2 id="editorHeading">Editor completo do Hospital Yuba</h2>
+  <p class="sub" id="editorDescription">Edite textos, visual, cores, regras, códigos, patentes e conteúdo extra. As alterações são salvas no Firebase automaticamente.</p>
+  <div class="editor-actions"><button class="p" id="bSave">Salvar tudo</button><button id="bApply">Atualizar exibição</button><button id="bReset">Restaurar original</button><span id="saveStatus" class="editor-status"></span></div>
+  <h3 class="o">Textos e identidade visual</h3><div id="pageEditor" class="editor-grid"></div>
+  <h3 class="o">Cores e aparência</h3><div id="themeEditor" class="editor-grid"></div>
+  <h3 class="o">Regras e códigos disciplinares</h3><p class="editor-note">Cada regra pode ser alterada individualmente. Edite o código (MD), título, descrição e penalidade, ou adicione/exclua regras.</p><div id="ruleEditor" class="edit-list"></div><div class="editor-actions"><button id="addRule">+ Adicionar regra</button></div>
+  <h3 class="o">Tags e patentes</h3><p class="editor-note">Edite, adicione, remova ou reordene as patentes e seus códigos. A tabela e a narração usam a mesma lista.</p><div id="tagEditor" class="edit-list"></div><div class="editor-actions"><button id="addTag">+ Adicionar patente</button></div>
+  <h3 class="o" id="questionEditorHeading">Banco central de questões</h3><p class="editor-note" id="questionEditorDescription">Edite cada questão aqui. O mesmo banco atualiza a seção de questões, o roteiro, as cenas da narração e o JSON; os visitantes recebem as alterações em tempo real pelo Firebase.</p><div id="questionEditor" class="question-edit-list"></div><div class="editor-actions"><button id="addQuestion">${esc(D.page.questionAddNormalButton||'+ Adicionar questão normal')}</button><button id="addMultipleQuestion">${esc(D.page.questionAddMultipleButton||'+ Adicionar múltipla escolha')}</button></div>
+  <h3 class="o" id="videoEditorHeading">Vídeo de apresentação</h3><p class="editor-note" id="videoEditorDescription">O pacote acompanha o vídeo hospital_yuba_tags.mp4. Para substituí-lo aqui, envie um MP4; o painel tentará publicar no Firebase Storage. Também pode informar um link direto para MP4.</p><div class="editor-box"><label>Endereço do vídeo (.mp4)</label><input id="videoUrlInput" placeholder="hospital_yuba_tags.mp4 ou https://..."><label>Enviar outro vídeo MP4</label><input id="videoFileInput" type="file" accept="video/mp4,video/*"><video id="videoEditPreview" class="media-editor-preview" poster="hospital_yuba_tags_poster.jpg" controls playsinline></video><div class="editor-actions"><button id="useBundledVideo">Usar vídeo incluído no pacote</button></div></div>
+  <h3 class="o">Imagem do cabeçalho</h3><p class="editor-note">Envie uma imagem para usar como fundo do cabeçalho. A imagem é comprimida antes de salvar.</p><input id="headerImageFile" type="file" accept="image/*"><img id="headerImagePreview" class="editor-image" alt="Prévia da imagem do cabeçalho"><div class="editor-actions"><button id="removeHeaderImage" class="d">Remover imagem</button></div>
+  <h3 class="o">Configurações da narração</h3><div class="editor-grid"><div class="editor-box"><label>Velocidade padrão da voz</label><select id="defaultRate"><option value="0.85">Lenta</option><option value="1">Normal</option><option value="1.15">Rápida</option></select></div><div class="editor-box"><label>Voz padrão</label><select id="defaultVoice"><option value="">Automática / padrão do navegador</option></select></div></div>
+  <h3 class="o">CSS personalizado · layout avançado</h3><p class="editor-note">Use este campo para ajustar espaçamentos, tamanhos, bordas e posicionamento. As regras CSS serão aplicadas ao modelo.</p><textarea id="customCss" spellcheck="false" placeholder="/* Exemplo: header { padding-top: 30px; } */"></textarea><div class="editor-actions"><button id="bCssApply">Aplicar CSS</button></div>
+  <h3 class="o" style="margin-top:22px">Conteúdo HTML adicional</h3><textarea id="html" spellcheck="false" placeholder="Cole aqui avisos, imagens ou conteúdo extra em HTML..."></textarea><div class="editor-actions"><button id="bHtml">Mostrar conteúdo extra</button></div><div id="custom"></div>
+  <details class="editor-box" style="margin-top:18px"><summary style="cursor:pointer;color:var(--g);font-weight:700">Editor avançado (JSON completo)</summary><p class="editor-note">Aqui você pode alterar todas as propriedades do modelo de uma só vez, inclusive campos avançados.</p><textarea id="json" spellcheck="false"></textarea><div class="editor-actions"><button class="p" id="bJsonApply">Aplicar JSON completo</button><button id="bJsonCopy">Copiar JSON</button></div></details>
+</section>
+</main>
+
+<footer><b id="footerTitle">DISCIPLINA · RESPEITO · COMPROMISSO</b><p id="footerSubtitle">Hospital Yuba · Corporação dos Médicos</p></footer>
+
+`;
+
+const DEFAULT={
+intro:"Bem-vindo ao Hospital Yuba. Estas são as regras da corporação dos médicos. Disciplina, respeito e compromisso.",
+rules:[
+{id:"10.1 MD1",t:"Recusa a prestar atendimento médico",d:"Recusar-se a prestar atendimento médico, inclusive reanimação, ou a fornecer remédios sem justificativa relacionada ao RP, desde que a vida do médico não esteja ameaçada. Esta recusa inclui situações em que haja jogadores armados.",p:"representação pela liderança da corporação."},
+{id:"10.2 MD2",t:"Prestação de ajuda médica em situações de risco",d:"Vender remédios ou reanimar jogadores em situações de risco de vida para o médico e para o jogador, inclusive durante conflitos crescentes, tiroteios e guerras de territórios.",p:"advertência da liderança da corporação."},
+{id:"10.3 MD3",t:"Cumprimento das regras estabelecidas",d:"Todos os médicos deverão cumprir cada uma das regras estabelecidas para este projeto.",p:"de uma advertência a uma representação da liderança da corporação."},
+{id:"10.4 MD4",t:"Conduta inadequada no RP",d:"Não obedecer às regras de RP ao interagir com os jogadores durante o atendimento médico ou ao se comunicar com os demais membros da corporação.",p:"advertência da liderança da corporação."},
+{id:"10.5 MD5",t:"Uso de armas",d:"É proibido aos médicos usar armas.",p:"dispensa da corporação."},
+{id:"10.6 MD6",t:"Atividade criminosa",d:"Envolver-se propositadamente com gangues, cometer crimes graves, inclusive roubo, vandalismo e assassinato, ou acompanhar alguma corporação durante atividades que não contemplem a participação de médicos.",p:"dispensa da corporação."},
+{id:"10.7 MD7",t:"Uso de veículos de serviço para fins pessoais",d:"Usar veículos médicos oficiais para se deslocar fora do serviço, inclusive em empregos civis.",p:"advertência da liderança da corporação."},
+{id:"10.8 MD8",t:"Emissão de atestados médicos não autorizada",d:"Emitir atestados médicos fora do hospital e ou em troca de pagamento.",p:"advertência da liderança da corporação."}],
+tags:[["ENF","Enfermeiro"],["ENF-CLI","Enfermeiro clínico"],["ASS-MED","Assistente médico"],["MED-INT","Médico interno"],["MED-RES","Médico residente"],["CLI-GER","Clínico geral"],["MED-ESP","Médico especializado"],["PLAN","Plantonista"],["MED-CHEFE/SUB","Médico chefe substituto"],["MED-CHEFE","Médico chefe"]],
+tagNote:"Não esqueçam de atualizar a tag de patente, aqui no Discord e nas macros.",
+questions:[],videoUrl:"hospital_yuba_tags.mp4",
+page:{brandMain:"HOSPITAL",brandAccent:"YUBA",subtitle:"Regras da corporação dos médicos",alert:"Não esqueçam de atualizar a tag de patente no Discord e nas macros.",navVideo:"Vídeo e narração",navRules:"Regras",navQuestions:"Questões",navTags:"Tags de patente",navScript:"Roteiro",navEditor:"Editor",videoHeading:"Vídeo e narração do Hospital Yuba",videoDescription:"Assista ao vídeo e acompanhe a narração das regras.",uploadedVideoHeading:"Vídeo do Hospital Yuba",uploadedVideoDescription:"Assista ao vídeo de apresentação e orientação.",rulesHeading:"Regras da corporação",rulesDescription:"Toque em uma regra para ouvir só ela.",questionsHeading:"Banco de questões",questionsDescription:"Questões atualizadas em um único lugar, com múltipla escolha e resposta normal.",questionCheckButton:"Conferir resposta",questionNormalCheckButton:"Conferir minha resposta",questionShowAnswerButton:"Ver resposta esperada",questionAnswerPlaceholder:"Digite sua resposta aqui...",questionCorrectText:"Resposta correta!",questionWrongText:"Resposta incorreta. Confira a resposta e a explicação.",questionExpectedLabel:"Resposta esperada",questionExplanationLabel:"Explicação",questionNormalTypeLabel:"Normal · resposta escrita",questionMultipleTypeLabel:"Múltipla escolha",questionCodeLabel:"Nome / código da questão",questionTypeLabel:"Tipo de questão",questionPromptLabel:"Enunciado / pergunta",questionOptionsLabel:"Alternativas (uma por linha)",questionCorrectIndexLabel:"Número da alternativa correta (1 = primeira)",questionNormalAnswerLabel:"Resposta esperada (para questão normal)",questionEditorExplanationLabel:"Explicação / comentário",questionAddNormalButton:"+ Adicionar questão normal",questionAddMultipleButton:"+ Adicionar múltipla escolha",questionItemLabel:"Questão",questionsEmptyMessage:"Nenhuma questão cadastrada. Acesse o Editor e adicione uma questão normal ou de múltipla escolha.",questionEditorHeading:"Banco central de questões",questionEditorDescription:"Edite cada questão aqui. O mesmo banco atualiza a seção de questões, o roteiro, as cenas da narração e o JSON; os visitantes recebem as alterações em tempo real pelo Firebase.",videoEditorHeading:"Vídeo de apresentação",videoEditorDescription:"O pacote acompanha o vídeo hospital_yuba_tags.mp4. Para substituí-lo aqui, envie um MP4; o painel tentará publicar no Firebase Storage. Também pode informar um link direto para MP4.",tagsHeading:"Qual é a tag da minha patente?",tagsDescription:"Use a tag exatamente como aparece, no Discord e nas macros.",scriptHeading:"Roteiro da narração",scriptDescription:"Texto completo que a voz lê. Copie para usar em outro gerador de voz ou editor de vídeo.",editorHeading:"Editor completo do Hospital Yuba",editorDescription:"Edite textos, visual, cores, regras, códigos, patentes e conteúdo extra. As alterações são salvas no Firebase automaticamente.",footerTitle:"DISCIPLINA · RESPEITO · COMPROMISSO",footerSubtitle:"Hospital Yuba · Corporação dos Médicos"},
+theme:{bg:"#050a07",card:"#0b1510",line:"#1f5a34",accent:"#3dff6b",accent2:"#1fb84a",text:"#e8f3ec",muted:"#8fa89a",danger:"#ff4a3d"},
+customHtml:"",customCss:"",headerImage:"",audio:{rate:"1",voice:""}
+};
+let D=JSON.parse(JSON.stringify(DEFAULT)),S=[],cur=0,playing=false,tm=null,db=null,saveTimer=null,loadingRemote=false,pendingLocalEdits=false;
+const root=document.getElementById('yuba-host').attachShadow({mode:'open'});
+root.innerHTML='<style>'+CSS+'</style><div class="app">'+HTML+'</div>';
+const $=i=>root.getElementById(i);
+root.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.dataset.go).scrollIntoView({behavior:'smooth'})});
+const cv=$('cv'),c=cv.getContext('2d'),sk=$('sky'),W=520,H=300,HH=924;cv.width=W;cv.height=HH;
+let sc=0,t0=performance.now(),CW=-1,CWs=[];
+function sky(i){sc=i;t0=performance.now()}
+const R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)};
+const seed=n=>{const x=Math.sin(n*127.1)*43758.5;return x-Math.floor(x)};
+const FNT=n=>'700 '+n+'px Impact,"Arial Narrow",sans-serif';
+const ICON=['kit','kit','clip','gun!','hand','car!','car','bed!'];
+const IC={
+kit(){R(-30,-20,60,42,'#e9e3d6');R(-12,-30,24,10,'#bbb');R(-4,-12,8,24,'#ff4a3d');R(-12,-4,24,8,'#ff4a3d')},
+clip(){R(-26,-34,52,68,'#e9e3d6');R(-10,-40,20,10,'#888');c.strokeStyle='#1fb84a';c.lineWidth=4;for(let k=0;k<3;k++){c.beginPath();c.moveTo(-18,-14+k*18);c.lineTo(-13,-8+k*18);c.lineTo(-5,-20+k*18);c.stroke();R(2,-14+k*18,18,4,'#556')}},
+gun(){c.fillStyle='#ddd';c.fillRect(-28,-12,50,14);c.fillRect(-4,0,14,28);c.fillRect(-28,-16,14,6)},
+hand(){c.fillStyle='#e9e3d6';c.fillRect(-18,-6,36,34);for(let k=0;k<4;k++)c.fillRect(-18+k*9.5,-38+(k%3==1?-6:0),7,36);c.fillRect(14,-2,12,8)},
+car(){c.fillStyle='#e9e3d6';c.fillRect(-36,-4,72,22);c.beginPath();c.moveTo(-22,-4);c.lineTo(-14,-22);c.lineTo(16,-22);c.lineTo(26,-4);c.fill();c.fillStyle='#1c1620';[-20,20].forEach(a=>{c.beginPath();c.arc(a,18,8,0,7);c.fill()})},
+bed(){R(-34,2,68,10,'#e9e3d6');R(-34,-14,6,28,'#e9e3d6');R(-24,-8,18,10,'#9ab')}};
+function amb(x,P,T,mv){c.save();c.translate(x,250);R(0,-44,110,38,'#e9e3d6');R(0,-24,110,6,'#ff4a3d');R(6,-40,26,16,'#7fa8d8');
+const f=Math.floor(T*5)%2,col=f?'#ff4040':'#4a6cff';c.fillStyle=col;c.shadowColor=col;c.shadowBlur=P||mv?24:4;c.fillRect(42,-50,26,6);c.shadowBlur=0;
+[22,86].forEach(w=>{c.fillStyle='#1c1620';c.beginPath();c.arc(w,-4,10,0,7);c.fill();c.strokeStyle='#999';c.lineWidth=2;const a=mv?T*12:0;c.beginPath();c.moveTo(w+Math.cos(a)*7,-4+Math.sin(a)*7);c.lineTo(w-Math.cos(a)*7,-4-Math.sin(a)*7);c.stroke()});
+if(P||mv){c.globalAlpha=.18;c.fillStyle=col;c.beginPath();c.arc(55,-47,70,0,7);c.fill();c.globalAlpha=1}c.restore()}
+function doc(x,T,w){c.save();c.translate(x,250);const sw=w?Math.sin(T*11)*7:0;c.strokeStyle='#e9e3d6';c.lineWidth=4;c.beginPath();c.moveTo(-2,-18);c.lineTo(-2+sw,0);c.moveTo(2,-18);c.lineTo(2-sw,0);c.stroke();R(-8,-46,16,30,'#f4f4f4');R(-2,-40,4,12,'#ff4a3d');R(-5,-36,10,4,'#ff4a3d');c.fillStyle='#e0b48c';c.beginPath();c.arc(0,-54,8,0,7);c.fill();c.restore()}
+function cad(x,T){c.strokeStyle='#3dff6b';c.shadowColor='#3dff6b';c.shadowBlur=14;c.lineWidth=3;c.beginPath();c.moveTo(x,100);c.lineTo(x,205);c.stroke();[-1,1].forEach(d=>{c.beginPath();c.moveTo(x,112);c.quadraticCurveTo(x+d*35,85,x+d*58,115);c.quadraticCurveTo(x+d*35,108,x,122);c.stroke()});c.beginPath();for(let y=125;y<200;y+=3){const px=x+Math.sin(y/9+T*2)*10;y==125?c.moveTo(px,y):c.lineTo(px,y)}c.stroke();c.shadowBlur=0}
+function dr(x,y,k,o,T,spk,P){
+c.save();c.translate(x,y);c.scale(k,k);c.translate(0,spk&&P?-Math.abs(Math.sin(T*9))*3:0);
+R(-26,-95,22,95,'#121212');R(4,-95,22,95,'#121212');R(-30,-6,28,8,'#0a0a0a');R(2,-6,28,8,'#0a0a0a');
+R(-32,-192,64,100,o.sh);if(o.tie)R(-5,-190,10,60,o.tie);R(-5,-206,10,16,o.sk);
+c.fillStyle='#f4f4f4';c.beginPath();c.moveTo(-34,-198);c.lineTo(-48,-70);c.lineTo(-14,-66);c.lineTo(-10,-198);c.fill();c.beginPath();c.moveTo(34,-198);c.lineTo(48,-70);c.lineTo(14,-66);c.lineTo(10,-198);c.fill();
+R(-32,-98,64,5,'#111');R(-4,-99,8,7,'#999');
+c.strokeStyle='#111';c.lineWidth=3;c.beginPath();c.moveTo(-18,-200);c.quadraticCurveTo(-20,-150,0,-146);c.quadraticCurveTo(20,-150,18,-200);c.stroke();
+c.fillStyle='#bbb';c.beginPath();c.arc(0,-144,5,0,7);c.fill();c.fillStyle='#e0262b';c.beginPath();c.arc(24,-168,5,0,7);c.fill();
+c.lineCap='round';c.strokeStyle='#f4f4f4';c.lineWidth=17;c.beginPath();c.moveTo(-38,-190);c.lineTo(-46,-135);c.lineTo(-42,-92);c.stroke();
+c.fillStyle=o.sk;c.beginPath();c.arc(-42,-86,8,0,7);c.fill();c.beginPath();c.arc(0,-226,24,0,7);c.fill();
+c.fillStyle=o.hr;c.beginPath();c.arc(0,-232,25,3.3,6.1);c.fill();
+if(o.f){c.beginPath();c.arc(0,-262,13,0,7);c.fill();R(-26,-232,6,34,o.hr);R(20,-232,6,34,o.hr)}
+if(o.b){c.beginPath();c.arc(0,-218,23,.25,2.9);c.fill()}
+c.fillStyle='#111';c.beginPath();c.arc(-8,-228,2.5,0,7);c.arc(8,-228,2.5,0,7);c.fill();
+const m=spk&&P?3+Math.abs(Math.sin(T*12))*4:2;c.fillStyle='#7a2222';c.beginPath();c.ellipse(0,-213,5,m/2,0,0,7);c.fill();
+const b=Math.sin(T*2)*2;c.strokeStyle='#f4f4f4';c.lineWidth=17;c.beginPath();c.moveTo(38,-190);c.lineTo(66,-206);c.lineTo(22,-238+b);c.stroke();
+c.fillStyle=o.sk;c.beginPath();c.arc(17,-242+b,8,0,7);c.fill();c.restore()}
+function stage(T,e,P,s,L){
+let g=c.createLinearGradient(0,300,0,640);g.addColorStop(0,'#3a3426');g.addColorStop(1,'#14110c');c.fillStyle=g;c.fillRect(0,300,W,340);
+c.fillStyle='#d6b36a30';for(let i=0;i<9;i++)for(let j=0;j<6;j++)c.fillRect(20+i*56,316+j*46,18,30);
+R(0,300,W,340,'#03180a55');R(0,600,W,40,'#101010');
+const spk=sc%3;
+[[100,{hr:'#16110f',sk:'#e8b999',sh:'#a8531e',f:1}],[260,{hr:'#1a140f',sk:'#d9a47f',sh:'#151515',b:1}],[420,{hr:'#2a1b12',sk:'#c98f68',sh:'#c0642a',tie:'#5a1a1a'}]].forEach(([x,o],n)=>{
+const rise=Math.min(1,Math.max(0,(e-.15*n)/.5));
+if(n==spk&&P){c.globalAlpha=.25+.2*Math.sin(T*8);c.fillStyle='#3dff6b';c.beginPath();c.ellipse(x,612,70,10,0,0,7);c.fill();c.globalAlpha=1}
+dr(x,628+(1-rise)*230,1.05,o,T,n==spk,P)});
+R(0,640,W,284,'#050a07');R(0,640,W,3,'#3dff6b');
+c.textAlign='center';c.font=FNT(20);c.fillStyle='#3dff6b';c.fillText(s.tag.toUpperCase(),W/2,676,460);
+const st=Math.floor(Math.max(CW,0)/4)*4,ws=CWs.slice(st,st+4);c.font=FNT(38);
+[ws.slice(0,2),ws.slice(2,4)].forEach((ln,r)=>{if(!ln.length)return;
+const wd=ln.map(w=>c.measureText(w.toUpperCase()).width),sp=14,tot=wd.reduce((a,b)=>a+b,0)+sp*(ln.length-1),y=740+r*58;let x=W/2-tot/2;c.textAlign='left';
+ln.forEach((w,q)=>{const on=st+r*2+q==CW;if(on){R(x-8,y-38,wd[q]+16,50,'#3dff6b')}c.fillStyle=on?'#000':'#fff';c.fillText(w.toUpperCase(),x,y);x+=wd[q]+sp})});
+if(s.pen){R(30,838,460,40,'#2a0d0b');R(30,838,6,40,'#ff4a3d');c.font=FNT(15);c.fillStyle='#fff';c.textAlign='left';c.fillText(s.pen,48,864,430)}
+R(30,894,460,5,'#12281a');R(30,894,460*(sc+1)/(L+1),5,'#3dff6b');
+c.textAlign='center';c.font=FNT(12);c.fillStyle='#8fa89a';c.fillText('HOSPITAL YUBA · CORPORAÇÃO DOS MÉDICOS',W/2,916)}
+function draw(now){
+if(!S.length)return;
+const T=now/1000,e=(now-t0)/1000,L=S.length-1,P=sk.classList.contains('pl'),s=S[Math.min(sc,L)];
+let g=c.createLinearGradient(0,0,0,250);g.addColorStop(0,'#150b2b');g.addColorStop(.6,'#5a2a5c');g.addColorStop(1,'#a65577');c.fillStyle=g;c.fillRect(0,0,W,H);
+for(let k=0;k<40;k++){c.globalAlpha=.4+.6*Math.abs(Math.sin(T*1.5+k));R(seed(k)*W,seed(k+50)*120,2,2,'#fff')}c.globalAlpha=1;
+c.fillStyle='#ffeeb8';c.shadowColor='#ffeeb8';c.shadowBlur=30;c.beginPath();c.arc(480,52,15,0,7);c.fill();c.shadowBlur=0;
+c.fillStyle='#ffffff18';for(let k=0;k<3;k++){c.beginPath();c.ellipse(((k*220+T*10)%(W+160))-80,110+k*18,60,12,0,0,7);c.fill()}
+for(let k=0;k<14;k++){const h=50+seed(k)*80,x=k*44-(T*5)%44-30;R(x,250-h,38,h,'#24183f');for(let j=0;j<12;j++)if(seed(k*13+j+Math.floor(T/(2+seed(j))))>.5)R(x+6+(j%3)*10,250-h+8+Math.floor(j/3)*14,6,8,'#ffd77a')}
+[38,262].forEach((x,n)=>{c.strokeStyle='#5a3a2a';c.lineWidth=5;c.beginPath();c.moveTo(x,250);c.quadraticCurveTo(x+8,200,x+3,165);c.stroke();c.strokeStyle='#1fb84a';c.lineWidth=3;for(let k=0;k<6;k++){const a=k*1.05+Math.sin(T*1.5+n)*.12;c.beginPath();c.moveTo(x+3,165);c.quadraticCurveTo(x+3+Math.cos(a)*22,155-Math.abs(Math.sin(a))*8,x+3+Math.cos(a)*40,172+Math.sin(a)*10);c.stroke()}});
+R(60,110,170,140,'#e9e3d6');R(60,110,170,6,'#cfc8b8');
+for(let j=0;j<20;j++)R(72+(j%5)*31,124+Math.floor(j/5)*22,20,14,(sc==L||(j*7+sc*3)%5!=0)?'#ffe08a':'#2a2f4d');
+R(130,222,40,28,'#2a2f4d');
+c.textAlign='center';c.font=FNT(11);c.fillStyle='#1fb84a';c.shadowColor='#3dff6b';c.shadowBlur=8;c.fillText('HOSPITAL YUBA',145,217);c.shadowBlur=0;
+const pu=P?.5+.5*Math.sin(T*6):.3;R(130,92,40,18,'#3a2b45');c.shadowColor='#ff4a3d';c.shadowBlur=22*pu;R(144,94,12,14,'#ff4a3d');R(139,99,22,5,'#ff4a3d');c.shadowBlur=0;
+R(0,250,W,50,'#34343f');R(0,250,W,5,'#4a4a58');for(let k=0;k<9;k++)R(((k*70-T*90)%630+630)%630-70,278,36,4,'#cfcfcf');
+const u=Math.min(1,e/2.6),ax=sc==0?W+130-(W+130-300)*(1-Math.pow(1-u,3)):300;amb(ax,P,T,sc==0&&u<1);
+if(sc>0){const v=Math.min(1,e/3.2);doc(310-150*v,T,v<1)}
+if(sc==0||sc==L)cad(470,T);
+c.beginPath();c.strokeStyle='#3dff6b';c.shadowColor='#3dff6b';c.shadowBlur=8;c.lineWidth=2;
+for(let x=0;x<=W;x+=3){const q=((x+T*120)%130)/130,y=28+(q>.42&&q<.5?-22*(1-Math.abs(q-.46)/.04):q>=.5&&q<.54?8*(1-Math.abs(q-.52)/.02):0);x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.shadowBlur=0;
+c.textAlign='center';
+if(sc==0){c.fillStyle='#fff';c.font=FNT(46);c.fillText('HOSPITAL'.slice(0,Math.floor(e*10)),W/2-30,88);c.fillStyle='#3dff6b';c.shadowColor='#3dff6b';c.shadowBlur=18;c.font=FNT(36);c.fillText('YUBA'.slice(0,Math.max(0,Math.floor((e-.9)*10))),W/2-30,124);c.shadowBlur=0}
+else{c.fillStyle='#fff';c.shadowColor='#000';c.shadowBlur=6;c.font=FNT(24);c.fillText(s.tag,W/2,68,440);c.fillStyle='#3dff6b';c.font=FNT(14);c.fillText(s.title,W/2,88,440);c.shadowBlur=0}
+if(sc==L){R(20,126,480,28,'#000b');c.fillStyle='#3dff6b';c.shadowColor='#3dff6b';c.shadowBlur=12;c.font=FNT(19);c.fillText('DISCIPLINA · RESPEITO · COMPROMISSO',W/2,147,460);c.shadowBlur=0}
+if(s.rule!=null){const ic=ICON[s.rule]||'kit',p=Math.min(1,e/.5),k=1+2.70158*Math.pow(p-1,3)+1.70158*Math.pow(p-1,2),cx=400,cy=165;
+c.fillStyle='#0b1510dd';c.beginPath();c.arc(cx,cy,64*k,0,7);c.fill();c.strokeStyle='#3dff6b';c.lineWidth=3;c.setLineDash([8,6]);c.lineDashOffset=-T*20;c.stroke();c.setLineDash([]);
+c.save();c.translate(cx,cy);c.scale(1.7*k,1.7*k);IC[ic.replace('!','')]();c.restore();
+if(ic.endsWith('!')){c.strokeStyle='#ff3b30';c.lineWidth=8;c.beginPath();c.arc(cx,cy,54*k,0,7);c.moveTo(cx-38*k,cy-38*k);c.lineTo(cx+38*k,cy+38*k);c.stroke()}}
+if(s.pen){const k=1+.12*Math.sin(T*6);c.save();c.translate(485,232);c.scale(k,k);c.fillStyle='#ff4a3d';c.beginPath();c.moveTo(0,-18);c.lineTo(20,16);c.lineTo(-20,16);c.fill();c.fillStyle='#fff';c.font=FNT(20);c.fillText('!',0,14);c.restore()}
+stage(T,e,P,s,L);
+let v=c.createRadialGradient(W/2,H/2,H*.5,W/2,H/2,W*.65);v.addColorStop(0,'#0000');v.addColorStop(1,'#000a');c.fillStyle=v;c.fillRect(0,0,W,H);
+if(e<.35){c.globalAlpha=.5*(1-e/.35);R(0,0,W,HH,'#3dff6b');c.globalAlpha=1}}
+(function f(n){draw(n);requestAnimationFrame(f)})(performance.now());
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const PAGE_FIELDS=[
+ ['brandMain','Título principal'],['brandAccent','Título destacado'],['subtitle','Subtítulo do cabeçalho'],['alert','Aviso do cabeçalho'],
+ ['navVideo','Menu: vídeo'],['navRules','Menu: regras'],['navQuestions','Menu: questões'],['navTags','Menu: patentes'],['navScript','Menu: roteiro'],['navEditor','Menu: editor'],
+ ['videoHeading','Título da seção de vídeo'],['videoDescription','Descrição da seção de vídeo'],['uploadedVideoHeading','Título do vídeo MP4'],['uploadedVideoDescription','Descrição do vídeo MP4'],['rulesHeading','Título das regras'],['rulesDescription','Descrição das regras'],['questionsHeading','Título das questões'],['questionsDescription','Descrição das questões'],['questionCheckButton','Botão para conferir múltipla escolha'],['questionNormalCheckButton','Botão para conferir resposta normal'],['questionShowAnswerButton','Botão para mostrar resposta esperada'],['questionAnswerPlaceholder','Exemplo de resposta normal'],['questionCorrectText','Mensagem de acerto'],['questionWrongText','Mensagem de erro'],['questionExpectedLabel','Nome da resposta esperada'],['questionExplanationLabel','Nome da explicação'],['questionNormalTypeLabel','Nome do tipo: normal'],['questionMultipleTypeLabel','Nome do tipo: múltipla escolha'],['questionCodeLabel','Rótulo: código da questão'],['questionTypeLabel','Rótulo: tipo de questão'],['questionPromptLabel','Rótulo: enunciado'],['questionOptionsLabel','Rótulo: alternativas'],['questionCorrectIndexLabel','Rótulo: alternativa correta'],['questionNormalAnswerLabel','Rótulo: resposta esperada'],['questionEditorExplanationLabel','Rótulo: explicação'],['questionAddNormalButton','Botão: adicionar questão normal'],['questionAddMultipleButton','Botão: adicionar múltipla escolha'],['questionItemLabel','Nome dos itens do editor de questões'],['questionsEmptyMessage','Mensagem quando não há questões'],['questionEditorHeading','Título do editor de questões'],['questionEditorDescription','Descrição do editor de questões'],['videoEditorHeading','Título do editor de vídeo'],['videoEditorDescription','Descrição do editor de vídeo'],
+ ['tagsHeading','Título das patentes'],['tagsDescription','Descrição das patentes'],['scriptHeading','Título do roteiro'],['scriptDescription','Descrição do roteiro'],
+ ['editorHeading','Título do editor'],['editorDescription','Descrição do editor'],['footerTitle','Texto principal do rodapé'],['footerSubtitle','Texto secundário do rodapé']
+];
+const THEME_FIELDS=[['bg','Fundo da página'],['card','Fundo dos cartões'],['line','Bordas'],['accent','Cor de destaque'],['accent2','Cor secundária'],['text','Texto principal'],['muted','Texto secundário'],['danger','Cor de alerta']];
+function normalizeData(x){
+ const out=JSON.parse(JSON.stringify(DEFAULT));
+ if(!x||typeof x!=='object')return out;
+ Object.keys(x).forEach(k=>out[k]=x[k]);
+ out.page=Object.assign({},DEFAULT.page,x.page||{});out.theme=Object.assign({},DEFAULT.theme,x.theme||{});
+ out.rules=Array.isArray(x.rules)?x.rules:JSON.parse(JSON.stringify(DEFAULT.rules));
+ out.tags=Array.isArray(x.tags)?x.tags.map(t=>Array.isArray(t)?[String(t[0]||''),String(t[1]||'')]:['','']):JSON.parse(JSON.stringify(DEFAULT.tags));
+ out.questions=Array.isArray(x.questions)?x.questions.map((q,i)=>({id:String(q.id||('q'+(i+1))),code:String(q.code||('Q'+(i+1))),prompt:String(q.prompt||''),type:q.type==='multiple'?'multiple':'normal',options:Array.isArray(q.options)?q.options.map(v=>String(v||'')):[],correctIndex:Math.max(0,Math.min((Array.isArray(q.options)?q.options.length:1)-1,parseInt(q.correctIndex,10)||0)),answer:String(q.answer||''),explanation:String(q.explanation||'')})):[];
+ out.videoUrl=typeof x.videoUrl==='string'?x.videoUrl:DEFAULT.videoUrl;
+ out.customHtml=typeof x.customHtml==='string'?x.customHtml:'';out.customCss=typeof x.customCss==='string'?x.customCss:'';out.headerImage=typeof x.headerImage==='string'?x.headerImage:'';out.audio=Object.assign({},DEFAULT.audio,x.audio||{});
+ return out;
+}
+function setStatus(msg){const el=$('saveStatus');if(el)el.textContent=msg||''}
+function applyPage(){
+ const p=D.page||DEFAULT.page;
+ PAGE_FIELDS.forEach(([k])=>{const el=$(k);});
+ const ids={brandMain:'brandMain',brandAccent:'brandAccent',subtitle:'pageSubtitle',alert:'headerAlert',navVideo:'navVideo',navRules:'navRules',navQuestions:'navQuestions',navTags:'navTags',navScript:'navScript',navEditor:'navEditor',videoHeading:'videoHeading',videoDescription:'videoDescription',uploadedVideoHeading:'uploadedVideoHeading',uploadedVideoDescription:'uploadedVideoDescription',rulesHeading:'rulesHeading',rulesDescription:'rulesDescription',questionsHeading:'questionsHeading',questionsDescription:'questionsDescription',tagsHeading:'tagsHeading',tagsDescription:'tagsDescription',scriptHeading:'scriptHeading',scriptDescription:'scriptDescription',editorHeading:'editorHeading',editorDescription:'editorDescription',questionEditorHeading:'questionEditorHeading',questionEditorDescription:'questionEditorDescription',videoEditorHeading:'videoEditorHeading',videoEditorDescription:'videoEditorDescription',questionAddNormalButton:'addQuestion',questionAddMultipleButton:'addMultipleQuestion',footerTitle:'footerTitle',footerSubtitle:'footerSubtitle'};
+ Object.keys(ids).forEach(k=>{const el=$(ids[k]);if(el)el.textContent=p[k]||''});
+ const hd=$('pageHeader');if(hd){hd.style.backgroundImage=D.headerImage?'linear-gradient(#050a07a8,#050a07c9),url("'+D.headerImage+'")':'none';hd.style.backgroundSize='cover';hd.style.backgroundPosition='center';hd.style.borderRadius=D.headerImage?'14px':'0';}
+}
+function applyTheme(){
+ const map={bg:'--bg',card:'--card',line:'--line',accent:'--g',accent2:'--g2',text:'--tx',muted:'--mut',danger:'--red'};
+ Object.keys(map).forEach(k=>root.host.style.setProperty(map[k],D.theme[k]||DEFAULT.theme[k]));
+}
+function renderEditors(){
+ $('pageEditor').innerHTML=PAGE_FIELDS.map(([k,label])=>`<div class="editor-box"><label>${esc(label)}</label><input data-page="${k}" value="${esc(D.page[k]||'')}"></div>`).join('');
+ $('themeEditor').innerHTML=THEME_FIELDS.map(([k,label])=>`<div class="editor-box"><label>${esc(label)}</label><input type="color" data-theme="${k}" value="${esc(D.theme[k]||DEFAULT.theme[k])}"></div>`).join('');
+ $('ruleEditor').innerHTML=D.rules.map((r,i)=>`<div class="edit-item"><div class="editor-actions" style="margin-top:0"><h4 style="flex:1">Regra ${i+1}</h4><button data-rule-up="${i}" ${i===0?'disabled':''}>↑</button><button data-rule-down="${i}" ${i===D.rules.length-1?'disabled':''}>↓</button><button class="d" data-rule-remove="${i}">Excluir</button></div><label>Código / identificação</label><input data-rule="${i}.id" value="${esc(r.id||'')}"><label>Título da regra</label><input data-rule="${i}.t" value="${esc(r.t||'')}"><label>Descrição completa</label><textarea data-rule="${i}.d">${esc(r.d||'')}</textarea><label>Penalidade</label><textarea data-rule="${i}.p">${esc(r.p||'')}</textarea></div>`).join('');
+ $('tagEditor').innerHTML=D.tags.map((t,i)=>`<div class="edit-item"><div class="editor-actions" style="margin-top:0"><h4 style="flex:1">Patente ${i+1}</h4><button data-tag-up="${i}" ${i===0?'disabled':''}>↑</button><button data-tag-down="${i}" ${i===D.tags.length-1?'disabled':''}>↓</button><button class="d" data-tag-remove="${i}">Excluir</button></div><label>Sigla / código</label><input data-tag="${i}.0" value="${esc(t[0])}"><label>Nome da patente</label><input data-tag="${i}.1" value="${esc(t[1])}"></div>`).join('');
+ $('questionEditor').innerHTML=D.questions.map((q,i)=>`<div class="question-edit-card"><div class="editor-actions" style="margin-top:0"><h4 style="flex:1">${esc(D.page.questionItemLabel||"Questão")} ${i+1}</h4><button data-question-up="${i}" ${i===0?'disabled':''}>↑</button><button data-question-down="${i}" ${i===D.questions.length-1?'disabled':''}>↓</button><button class="d" data-question-remove="${i}">Excluir</button></div><label>${esc(D.page.questionCodeLabel||"Nome / código da questão")}</label><input data-question="${i}.code" value="${esc(q.code)}"><label>${esc(D.page.questionTypeLabel||"Tipo de questão")}</label><select data-question="${i}.type"><option value="normal" ${q.type==='normal'?'selected':''}>${esc(D.page.questionNormalTypeLabel||"Normal · resposta escrita")}</option><option value="multiple" ${q.type==='multiple'?'selected':''}>${esc(D.page.questionMultipleTypeLabel||"Múltipla escolha")}</option></select><label>${esc(D.page.questionPromptLabel||"Enunciado / pergunta")}</label><textarea data-question="${i}.prompt">${esc(q.prompt)}</textarea><label>${esc(D.page.questionOptionsLabel||"Alternativas (uma por linha)")}</label><textarea class="options-input" data-question="${i}.options">${esc((q.options||[]).join('\n'))}</textarea><label>${esc(D.page.questionCorrectIndexLabel||"Número da alternativa correta (1 = primeira)")}</label><input type="number" min="1" max="${Math.max(1,(q.options||[]).length)}" data-question="${i}.correctIndex" value="${(q.correctIndex||0)+1}"><label>${esc(D.page.questionNormalAnswerLabel||"Resposta esperada (para questão normal)")}</label><textarea data-question="${i}.answer">${esc(q.answer)}</textarea><label>${esc(D.page.questionEditorExplanationLabel||"Explicação / comentário")}</label><textarea data-question="${i}.explanation">${esc(q.explanation)}</textarea><p class="editor-note">Tipo atual: ${q.type==='multiple'?'múltipla escolha':'resposta normal'}. A mesma questão aparece na seção Questões, no roteiro e nas cenas narradas.</p></div>`).join('');
+ $('json').value=JSON.stringify(D,null,2);$('html').value=D.customHtml||'';$('customCss').value=D.customCss||'';$('defaultRate').value=String(D.audio.rate||'1');$('videoUrlInput').value=D.videoUrl||'';
+ const prev=$('headerImagePreview');if(D.headerImage){prev.src=D.headerImage;prev.style.display='block'}else{prev.removeAttribute('src');prev.style.display='none'}
+}
+function applyVideo(){const v=$('uploadedVideo'),src=$('uploadedVideoSource'),p=$('videoEditPreview');const url=D.videoUrl||'hospital_yuba_tags.mp4';if(v&&src&&src.getAttribute('src')!==url){src.setAttribute('src',url);v.load()}if(p&&p.getAttribute('src')!==url){p.setAttribute('src',url);p.load()}}
+function applyCustomCss(){let st=$('userCustomCss');if(!st){st=document.createElement('style');st.id='userCustomCss';root.appendChild(st)}st.textContent=D.customCss||''}
+function renderWholeEditor(){applyPage();applyTheme();applyCustomCss();renderEditors();applyVideo()}
+function scheduleSave(){if(loadingRemote)return;pendingLocalEdits=true;setStatus('Salvando...');clearTimeout(saveTimer);saveTimer=setTimeout(saveToFirebase,850)}
+function saveToFirebase(){
+ if(!db){setStatus('Alterações aplicadas nesta página. Firebase ainda não conectado.');return Promise.resolve()}
+ pendingLocalEdits=true;
+ const payload=JSON.parse(JSON.stringify(D));
+ return db.ref('yuba_manual/hubDesign').set(payload).then(()=>db.ref('yuba_manual/display/ts').set(Date.now())).then(()=>{pendingLocalEdits=false;setStatus('Salvo automaticamente às '+new Date().toLocaleTimeString('pt-BR'))}).catch(e=>{pendingLocalEdits=false;setStatus('Erro ao salvar: '+(e.message||e))});
+}
+function initFirebase(){
+ if(typeof firebase==='undefined'||!firebase.database){setStatus('Firebase indisponível. A edição local continua funcionando.');return}
+ try{if(!firebase.apps||!firebase.apps.length)firebase.initializeApp({apiKey:"AIzaSyDVIKbfNVw4_iQGdiLrJhRfcPSVNjeZDLU",authDomain:"comando-geral-98c87.firebaseapp.com",databaseURL:"https://comando-geral-98c87-default-rtdb.firebaseio.com",projectId:"comando-geral-98c87",storageBucket:"comando-geral-98c87.firebasestorage.app",messagingSenderId:"744810462465",appId:"1:744810462465:web:075ce2c6fdad28e6b1ef00"});db=firebase.database();
+ const auth=firebase.auth?firebase.auth():null;const ready=auth?auth.signInAnonymously().catch(()=>null):Promise.resolve();
+ const designRef=db.ref('yuba_manual/hubDesign');
+ ready.then(()=>designRef.once('value')).then(snap=>{
+  const val=snap.val();if(val){loadingRemote=true;D=normalizeData(val);build();loadingRemote=false;setStatus('Configurações carregadas do Firebase.')}else saveToFirebase();
+  designRef.on('value',remote=>{const latest=remote.val();if(!latest||loadingRemote||pendingLocalEdits)return;const a=JSON.stringify(latest),b=JSON.stringify(D);if(a!==b){stop();loadingRemote=true;D=normalizeData(latest);build();loadingRemote=false;setStatus('Conteúdo atualizado por outra edição.')}});
+ }).catch(e=>setStatus('Firebase: '+(e.message||e)));
+ }catch(e){setStatus('Firebase indisponível: '+(e.message||e))}
+}
+
+function makeScenes(){
+ const out=[{tag:"Introdução",title:D.page.brandMain+" "+D.page.brandAccent,text:D.intro,pen:""}];
+ D.rules.forEach((r,i)=>out.push({tag:"Regra "+r.id,title:r.t,text:"Regra "+r.id.replace("."," ponto ")+". "+r.t+". "+r.d,pen:"Penalidade: "+r.p,rule:i}));
+ D.questions.forEach((q,i)=>{
+  const opts=q.type==='multiple'?(q.options||[]).map((v,j)=>String.fromCharCode(65+j)+": "+v).join(". "):"";
+  const answer=q.type==='multiple'?((q.options||[])[q.correctIndex]||""):q.answer;
+  out.push({tag:"Questão "+(q.code||String(i+1)),title:q.prompt||("Questão "+(i+1)),text:(q.prompt||"")+(opts?". Alternativas: "+opts:""),pen:answer?(q.type==='multiple'?"Resposta correta: "+answer:"Resposta esperada: "+answer):"",question:i});
+ });
+ const tl=D.tags.map(t=>t[0]+", "+t[1]).join(". ");
+ out.push({tag:"Tags de patente",title:D.page.tagsHeading||"Qual é a tag da minha patente?",text:(D.tagNote||"")+" As tags são: "+tl+".",pen:""});
+ return out;
+}
+function renderQuestionCards(){
+ const box=$('questionList');if(!box)return;
+ if(!D.questions.length){box.innerHTML='<div class="editor-box">'+esc(D.page.questionsEmptyMessage||'Nenhuma questão cadastrada. Acesse o Editor e adicione uma questão normal ou de múltipla escolha.')+'</div>';return}
+ box.innerHTML=D.questions.map((q,i)=>{
+  const tag=q.type==='multiple'?(D.page.questionMultipleTypeLabel||'Múltipla escolha'):(D.page.questionNormalTypeLabel||'Resposta normal');
+  let answerUI='';
+  if(q.type==='multiple'){
+   answerUI='<div class="question-options">'+(q.options||[]).map((o,j)=>`<label class="question-option"><input type="radio" name="question-${i}" value="${j}"><span><b>${String.fromCharCode(65+j)}.</b> ${esc(o)}</span></label>`).join('')+'</div><button class="p" data-check-question="'+i+'">'+esc(D.page.questionCheckButton||'Conferir resposta')+'</button><div class="question-feedback" id="question-feedback-'+i+'" aria-live="polite"></div>';
+  }else{
+   answerUI='<textarea class="question-response" data-user-response="'+i+'" placeholder="'+esc(D.page.questionAnswerPlaceholder||'Digite sua resposta aqui...')+'"></textarea><div class="editor-actions"><button class="p" data-check-normal="'+i+'">'+esc(D.page.questionNormalCheckButton||'Conferir minha resposta')+'</button><button data-show-answer="'+i+'">'+esc(D.page.questionShowAnswerButton||'Ver resposta esperada')+'</button></div><div class="question-feedback" id="question-feedback-'+i+'" aria-live="polite"></div>';
+  }
+  return `<article class="question-card"><span class="question-kind">${esc(tag)} · ${esc(q.code||('Q'+(i+1)))}</span><h3>${i+1}. ${esc(q.prompt||'Questão sem enunciado')}</h3>${answerUI}</article>`;
+ }).join('');
+}
+function refreshQuestionOutputs(){
+ const old=cur;if(playing)stop();renderQuestionCards();S=makeScenes();
+ $('scenes').innerHTML=S.map((_,i)=>`<button data-s="${i}" aria-label="Cena ${i+1}">${i+1}</button>`).join("");
+ root.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>play(+b.dataset.s));
+ $('script').value=S.map(s=>"["+s.tag+"]\n"+s.text+(s.pen?" "+s.pen:"")).join("\n\n");
+ $('json').value=JSON.stringify(D,null,2);show(Math.min(old,S.length-1));
+}
+function build(){
+ D=normalizeData(D);renderWholeEditor();S=makeScenes();renderQuestionCards();
+ $('rules').innerHTML=D.rules.map((r,i)=>`<article class="rule" id="r${i}" data-i="${i}" tabindex="0"><h3><span class="rule-code">${esc(r.id)}</span><span class="rule-title">${esc(r.t)}</span></h3><p>${esc(r.d)}</p><div class="pen">Penalidade: ${esc(r.p)}</div></article>`).join("");
+ root.querySelectorAll('.rule').forEach(e=>{const go=()=>{$('video').scrollIntoView({behavior:'smooth'});play(+e.dataset.i+1)};e.onclick=go;e.onkeydown=k=>{if(k.key=="Enter")go()}});
+ $('tagBody').innerHTML=D.tags.map((t,i)=>`<tr><td><code>(${esc(t[0])})</code></td><td>${esc(t[1])}</td><td><button data-c="${i}">Copiar</button></td></tr>`).join("");
+ root.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{copy("("+D.tags[b.dataset.c][0]+")");b.textContent="Copiado";setTimeout(()=>b.textContent="Copiar",1200)});
+ $('scenes').innerHTML=S.map((_,i)=>`<button data-s="${i}" aria-label="Cena ${i+1}">${i+1}</button>`).join("");
+ root.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>play(+b.dataset.s));
+ $('script').value=S.map(s=>"["+s.tag+"]\n"+s.text+(s.pen?" "+s.pen:"")).join("\n\n");
+ $('json').value=JSON.stringify(D,null,2);$('html').value=D.customHtml||'';$('customCss').value=D.customCss||'';$('defaultRate').value=String(D.audio.rate||'1');$('custom').innerHTML=D.customHtml||'';
+ $('videoUrlInput').value=D.videoUrl||'';
+ show(Math.min(cur,S.length-1));if('speechSynthesis' in window)voices();
+}
+function copy(t){try{navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
+
+function show(i){
+  cur=i;const s=S[i];sky(i);
+  $('vTag').textContent=s.tag;$('vTitle').textContent=s.title;
+  $('vTxt').innerHTML=s.text.split(/(\s+)/).map(w=>/^\s+$/.test(w)?w:`<span class="w">${esc(w)}</span>`).join("");
+  CWs=[...$('vTxt').querySelectorAll('.w')].map(w=>w.textContent);CW=-1;$('vPen').innerHTML=s.pen?`<span class="pen">${esc(s.pen)}</span>`:"";
+  $('prog').style.width=((i+1)/S.length*100)+"%";
+  root.querySelectorAll('[data-s]').forEach((b,k)=>b.classList.toggle('cur',k==i));
+  root.querySelectorAll('.rule').forEach(e=>e.classList.remove('cur'));
+  if(s.rule!=null){const e=$('r'+s.rule);e.classList.add('cur')}
+}
+function speak(i,done){
+  const s=S[i],full=s.text+(s.pen?" "+s.pen:""),words=[...$('vTxt').querySelectorAll('.w')];
+  const starts=[];let pos=0;s.text.split(/(\s+)/).forEach(w=>{if(!/^\s+$/.test(w)&&w)starts.push(pos);pos+=w.length});
+  const mark=c=>{let k=0;while(k+1<starts.length&&starts[k+1]<=c)k++;CW=k;words.forEach((w,j)=>w.classList.toggle('on',j==k))};
+  clearTimeout(tm);
+  if(!('speechSynthesis' in window)){ // sem voz: avança por tempo
+    let k=0;const step=()=>{if(!playing)return;mark(starts[k]||0);k++;if(k<words.length)tm=setTimeout(step,330);else tm=setTimeout(done,900)};step();return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(full);u.lang="pt-BR";u.rate=+$('rate').value;
+  const v=speechSynthesis.getVoices().find(x=>x.name==$('voice').value);if(v)u.voice=v;
+  u.onboundary=e=>mark(e.charIndex);
+  u.onend=()=>{if(playing)done()};u.onerror=()=>{if(playing)tm=setTimeout(done,500)};
+  speechSynthesis.speak(u);
+}
+function play(i){playing=true;$('bPlay').textContent="⏸ Pausar";$('sky').classList.add('pl');show(i);speak(i,()=>{if(cur<S.length-1)play(cur+1);else stop()});}
+function stop(){playing=false;clearTimeout(tm);if('speechSynthesis' in window)speechSynthesis.cancel();$('bPlay').textContent="▶ Reproduzir";$('sky').classList.remove('pl')}
+$('bPlay').onclick=()=>playing?stop():play(cur);
+$('bNext').onclick=()=>{const n=Math.min(cur+1,S.length-1);playing?play(n):show(n)};
+$('bPrev').onclick=()=>{const n=Math.max(cur-1,0);playing?play(n):show(n)};
+function voices(){if(!('speechSynthesis' in window))return;const l=speechSynthesis.getVoices().filter(v=>/pt/i.test(v.lang)),all=l.length?l:speechSynthesis.getVoices();$('voice').innerHTML=all.map(v=>`<option value="${esc(v.name)}">${esc(v.name)}</option>`).join("");$('defaultVoice').innerHTML='<option value="">Automática / padrão do navegador</option>'+all.map(v=>`<option value="${esc(v.name)}">${esc(v.name)}</option>`).join("");$('voice').value=D.audio.voice||'';$('defaultVoice').value=D.audio.voice||'';$('rate').value=String(D.audio.rate||'1')}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=voices;voices()}
+$('bCopy').onclick=()=>{copy($('script').value);$('bCopy').textContent="Copiado";setTimeout(()=>$('bCopy').textContent="Copiar roteiro",1200)};
+function applyJson(){try{const j=JSON.parse($('json').value);if(!Array.isArray(j.rules)||!Array.isArray(j.tags))throw new Error('É necessário manter arrays "rules" e "tags".');stop();D=normalizeData(j);cur=0;build();scheduleSave();setStatus('JSON aplicado e salvo.')}catch(e){setStatus('JSON inválido: '+(e.message||'verifique vírgulas e aspas.'))}}
+$('bApply').onclick=()=>{build();scheduleSave();setStatus('Exibição atualizada.')};
+$('bJsonApply').onclick=applyJson;
+$('bJsonCopy').onclick=()=>copy(JSON.stringify(D,null,2));
+$('bSave').onclick=()=>{build();saveToFirebase()};
+$('bReset').onclick=()=>{if(!confirm('Restaurar todo o modelo para os textos e cores originais?'))return;stop();D=normalizeData(DEFAULT);cur=0;build();saveToFirebase();setStatus('Modelo original restaurado.')};
+$('bHtml').onclick=()=>{D.customHtml=$('html').value;$('custom').innerHTML=D.customHtml;scheduleSave()};
+$('addRule').onclick=()=>{D.rules.push({id:'MD'+(D.rules.length+1),t:'Nova regra',d:'Descrição da regra.',p:'Definir penalidade.'});build();scheduleSave()};
+$('addTag').onclick=()=>{D.tags.push(['NOVA-TAG','Nova patente']);build();scheduleSave()};
+$('rate').addEventListener('change',()=>{D.audio.rate=$('rate').value;$('defaultRate').value=$('rate').value;scheduleSave()});
+$('voice').addEventListener('change',()=>{D.audio.voice=$('voice').value;$('defaultVoice').value=$('voice').value;scheduleSave()});
+$('defaultRate').addEventListener('change',()=>{D.audio.rate=$('defaultRate').value;$('rate').value=$('defaultRate').value;scheduleSave()});
+$('defaultVoice').addEventListener('change',()=>{D.audio.voice=$('defaultVoice').value;$('voice').value=$('defaultVoice').value;scheduleSave()});
+$('bCssApply').onclick=()=>{D.customCss=$('customCss').value;applyCustomCss();scheduleSave()};
+root.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.page){D.page[t.dataset.page]=t.value;applyPage();if(t.dataset.page.indexOf('question')===0||t.dataset.page==='questionsHeading'||t.dataset.page==='questionsDescription')renderQuestionCards();scheduleSave()}
+ else if(t.dataset.theme){D.theme[t.dataset.theme]=t.value;applyTheme();scheduleSave()}
+ else if(t.dataset.rule){const p=t.dataset.rule.split('.');if(D.rules[+p[0]])D.rules[+p[0]][p[1]]=t.value;scheduleSave()}
+ else if(t.dataset.tag){const p=t.dataset.tag.split('.');if(D.tags[+p[0]])D.tags[+p[0]][+p[1]]=t.value;scheduleSave()}
+ else if(t.dataset.question){const p=t.dataset.question.split('.'),i=+p[0],k=p[1],q=D.questions[i];if(q){if(k==='options'){q.options=t.value.split('\n').map(x=>x.trim()).filter(Boolean);q.correctIndex=Math.min(q.correctIndex,Math.max(0,q.options.length-1))}else if(k==='correctIndex')q.correctIndex=Math.max(0,(parseInt(t.value,10)||1)-1);else if(k==='type')q.type=t.value==='multiple'?'multiple':'normal';else q[k]=t.value;refreshQuestionOutputs();scheduleSave()}}
+ else if(t.id==='videoUrlInput'){D.videoUrl=t.value.trim();scheduleSave()}
+ else if(t.id==='html'){D.customHtml=t.value;scheduleSave()}
+ else if(t.id==='customCss'){D.customCss=t.value;applyCustomCss();scheduleSave()}
+});
+root.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.rule||t.dataset.tag){build();scheduleSave()}
+ if(t.dataset.question&&t.tagName==='SELECT'){const p=t.dataset.question.split('.'),i=+p[0],q=D.questions[i];if(q){q[p[1]]=t.value==='multiple'?'multiple':'normal';refreshQuestionOutputs();scheduleSave()}}
+ if(t.id==='videoUrlInput'){D.videoUrl=t.value.trim()||'hospital_yuba_tags.mp4';applyVideo();scheduleSave()}
+ if(t.id==='videoFileInput'&&t.files&&t.files[0]){
+  const file=t.files[0];if(!file.type.startsWith('video/')){setStatus('Selecione um arquivo de vídeo.');return}
+  setStatus('Enviando vídeo para o Firebase Storage...');
+  if(typeof firebase!=='undefined'&&firebase.storage){
+   try{const ref=firebase.storage().ref('yuba_manual/media/hospital_yuba_'+Date.now()+'_'+file.name.replace(/[^\w.-]/g,'_'));ref.put(file).then(()=>ref.getDownloadURL()).then(url=>{D.videoUrl=url;renderEditors();applyVideo();scheduleSave();setStatus('Vídeo publicado e sincronizado.')}).catch(err=>setStatus('Não foi possível publicar no Storage: '+(err.message||err)+'. Use o MP4 incluído no pacote ou um link direto.'))}catch(err){setStatus('Storage indisponível. Use o MP4 incluído no pacote ou um link direto.')}
+  }else setStatus('Storage indisponível. Use o MP4 incluído no pacote ou um link direto.');
+ }
+ if(t.id==='headerImageFile'&&t.files&&t.files[0]){
+  const file=t.files[0];if(!file.type.startsWith('image/'))return;
+  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const canvas=document.createElement('canvas'),scale=Math.min(1,1500/Math.max(im.width,im.height));canvas.width=Math.round(im.width*scale);canvas.height=Math.round(im.height*scale);canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);D.headerImage=canvas.toDataURL('image/jpeg',.78);applyPage();renderEditors();scheduleSave()};im.src=rd.result};rd.readAsDataURL(file);
+ }
+});
+root.addEventListener('click',e=>{
+ const t=e.target;
+ const move=(arr,i,d)=>{const n=i+d;if(n<0||n>=arr.length)return;const a=arr[i];arr[i]=arr[n];arr[n]=a;build();scheduleSave()};
+ if(t.dataset.ruleRemove!=null){D.rules.splice(+t.dataset.ruleRemove,1);build();scheduleSave()}
+ else if(t.dataset.ruleUp!=null)move(D.rules,+t.dataset.ruleUp,-1);
+ else if(t.dataset.ruleDown!=null)move(D.rules,+t.dataset.ruleDown,1);
+ else if(t.dataset.tagRemove!=null){D.tags.splice(+t.dataset.tagRemove,1);build();scheduleSave()}
+ else if(t.dataset.tagUp!=null)move(D.tags,+t.dataset.tagUp,-1);
+ else if(t.dataset.tagDown!=null)move(D.tags,+t.dataset.tagDown,1);
+ else if(t.id==='addQuestion'||t.id==='addMultipleQuestion'){const isMulti=t.id==='addMultipleQuestion';D.questions.push({id:'q'+Date.now(),code:'Q'+(D.questions.length+1),prompt:'Nova questão',type:isMulti?'multiple':'normal',options:isMulti?['Alternativa A','Alternativa B','Alternativa C','Alternativa D']:[],correctIndex:0,answer:'',explanation:''});build();scheduleSave()}
+ else if(t.dataset.questionRemove!=null){D.questions.splice(+t.dataset.questionRemove,1);build();scheduleSave()}
+ else if(t.dataset.questionUp!=null)move(D.questions,+t.dataset.questionUp,-1);
+ else if(t.dataset.questionDown!=null)move(D.questions,+t.dataset.questionDown,1);
+ else if(t.dataset.checkQuestion!=null){const i=+t.dataset.checkQuestion,q=D.questions[i],chosen=root.querySelector('input[name="question-'+i+'"]:checked'),fb=$('question-feedback-'+i);if(!chosen){fb.textContent='Selecione uma alternativa.'}else if(+chosen.value===(q.correctIndex||0)){fb.textContent=(D.page.questionCorrectText||'Resposta correta!')+(q.explanation?' '+(D.page.questionExplanationLabel||'Explicação')+': '+q.explanation:'')}else{fb.textContent=(D.page.questionWrongText||'Resposta incorreta.')+(q.explanation?' '+(D.page.questionExplanationLabel||'Explicação')+': '+q.explanation:'')}}
+ else if(t.dataset.checkNormal!=null){
+  const i=+t.dataset.checkNormal,q=D.questions[i],fb=$('question-feedback-'+i),field=root.querySelector('[data-user-response="'+i+'"]');
+  const clean=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.,;:!?]/g,' ').replace(/\s+/g,' ').trim();
+  const given=clean(field&&field.value),accepted=String(q.answer||'').split(/\n|\|/).map(clean).filter(Boolean);
+  if(!given)fb.textContent='Digite sua resposta antes de conferir.';
+  else if(!accepted.length)fb.textContent='A resposta esperada ainda não foi cadastrada.';
+  else if(accepted.includes(given))fb.textContent=(D.page.questionCorrectText||'Resposta correta!')+(q.explanation?' '+(D.page.questionExplanationLabel||'Explicação')+': '+q.explanation:'');
+  else fb.textContent=(D.page.questionWrongText||'Resposta incorreta. Confira a resposta e a explicação.')+(q.explanation?' '+(D.page.questionExplanationLabel||'Explicação')+': '+q.explanation:'');
+ }
+ else if(t.dataset.showAnswer!=null){const i=+t.dataset.showAnswer,q=D.questions[i],fb=$('question-feedback-'+i);fb.textContent=(D.page.questionExpectedLabel||'Resposta esperada')+': '+(q.answer||'Não cadastrada.')+(q.explanation?' · '+(D.page.questionExplanationLabel||'Explicação')+': '+q.explanation:'')}
+ else if(t.id==='useBundledVideo'){D.videoUrl='hospital_yuba_tags.mp4';renderEditors();applyVideo();scheduleSave();setStatus('Vídeo incluído no pacote selecionado.')}
+ else if(t.id==='removeHeaderImage'){D.headerImage='';applyPage();renderEditors();scheduleSave()}
+});
+build();initFirebase();
+
+})();
+</script>
